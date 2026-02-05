@@ -1,0 +1,45 @@
+service: python-serverless-example
+
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: python3.11
+  region: us-east-1
+  stage: ${opt:stage, 'development'}
+
+  iamRoleStatements:
+    - Effect: Allow
+      Action:
+        - secretsmanager:GetSecretValue
+      Resource:
+        - { Ref: ConfigurationSecrets }
+
+  environment:
+    SHOPIFY_STORE_URL: "transferss.myshopify.com"
+    PATCHES_SHOPIFY_STORE_URL: "ninjapoddd.myshopify.com"
+    SECRETS_ARN:
+      Ref: ConfigurationSecrets
+
+plugins:
+  - serverless-python-requirements
+
+custom:
+  pythonRequirements:
+    dockerizePip: true
+
+functions:
+  uploadsOrderData:
+    handler: handler.uploadsOrderData
+    events:
+      - httpApi:
+          path: /uploads-order-data
+          method: GET
+
+resources:
+  Resources:
+    ConfigurationSecrets:
+      Type: AWS::SecretsManager::Secret
+      Properties:
+        Description: "Stores the configuration secrets"
+        SecretString: '{"SUPPLYNET_AUTH": "", "NPOD_MATRIXIFY_PRODUCTS": "", "SHOPIFY_ACCESS_TOKEN": "", "PATCHES_SHOPIFY_ACCESS_TOKEN": ""}'
